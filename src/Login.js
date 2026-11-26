@@ -11,7 +11,7 @@ function Login() {
 
   const [formData, setFormData] = useState({
 
-    email: '',
+    userid: '',
     password: ''
   })
 
@@ -19,10 +19,10 @@ function Login() {
     let emailvalue = ''
     const { name, value, type, checked } = e.target
     if (type === 'email') {
-      if (name == 'email') {
+      if (name == 'userid') {
         emailvalue = (value != null) ? value : ''
         console.log(emailvalue);
-        setFormData(prev => ({ ...prev, email: emailvalue }))
+        setFormData(prev => ({ ...prev, userid: emailvalue }))
         // console.log
       }
       // console.log
@@ -46,14 +46,13 @@ function Login() {
 
   const handleFormSubmit = async (e)=>{
       e.preventDefault();
-      console.log( process.env.REACT_APP_API_URL);
-      alert(process.env.REACT_APP_API_URL)
       try{
-        const response = await fetch('api', {
+        const response = await fetch(process.env.REACT_APP_API_URL+'login', {
           method:'post',
           headers:{'Content-type':'application/json'},
           body:JSON.stringify(formData)
         });
+        console.log(await response.json());
       }
       catch(error){
         console.log(error);
@@ -91,7 +90,7 @@ function Login() {
             <form class="form" action="products.html" method="get" onSubmit={handleFormSubmit}>
               <div class="form-row">
                 <label for="email">Email</label>
-                <input id="email" name="email" type="email" placeholder="you@example.com" required onChange={handleInputChange} />
+                <input id="email" name="userid" type="email" placeholder="you@example.com" required onChange={handleInputChange} />
               </div>
 
               <div class="form-row">
