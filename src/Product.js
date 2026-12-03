@@ -1,5 +1,12 @@
+import { Navigate } from "react-router-dom";
+
+
 function Product(){
-    
+
+  if(sessionStorage.getItem("isLoggedIn") !== "true"){
+    //Navigate()
+        return <Navigate to="/login" replace />;
+}
     return(
 <>
   <a className="skip-link" href="#main">Skip to content</a>
