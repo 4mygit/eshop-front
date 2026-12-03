@@ -1,120 +1,154 @@
-import { Link } from "react-router-dom";
 import React, { useState } from "react";
-//require('dotenv').config();
-
-// Updating Logi.js
-
-<Link to='/reg'>Registration</Link>
+import { Link, useNavigate } from "react-router-dom";
+import {Navigate } from "react-router-dom";
 
 function Login() {
-    const apiUrl =  import.meta.env.API_URL;
+  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
-
-    userid: '',
-    password: ''
-  })
+    email: "",
+    password: "",
+  });
+  const [errorMsg, setErrorMsg] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleInputChange = (e) => {
-    let emailvalue = ''
-    const { name, value, type, checked } = e.target
-    if (type === 'email') {
-      if (name == 'userid') {
-        emailvalue = (value != null) ? value : ''
-        console.log(emailvalue);
-        setFormData(prev => ({ ...prev, userid: emailvalue }))
-        // console.log
-      }
-      // console.log
-    }
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
 
-    if (type === 'password') {
-      console.log('passwrod');
-
-      if (name == 'password') {
-        let passwordValue = ''
-        passwordValue = (value != null) ? value : ''
-        console.log(passwordValue);
-        setFormData(prev => ({ ...prev, password: passwordValue }))
-      }
-    }
-
-  
+    // Redirect to home (or /products) if already logged in
+  if (sessionStorage.getItem("isLoggedIn") === "true") {
+    return <Navigate to="/" replace />;
   }
 
+  const handleFormSubmit = async (e) => {
+    e.preventDefault();
+    setErrorMsg("");
+    setIsLoading(true);
 
+    try {
+      const baseUrl = process.env.REACT_APP_API_URL?.replace(/\/$/, "") || "";
+      const response = await fetch(`${baseUrl}/userlogin`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
 
-  const handleFormSubmit = async (e)=>{
-      e.preventDefault();
-      try{
-        const response = await fetch(process.env.REACT_APP_API_URL+'login', {
-          method:'post',
-          headers:{'Content-type':'application/json'},
-          body:JSON.stringify(formData)
-        });
-        console.log(await response.json());
+      const data = await response.json();
+
+      if (response.ok && data.email && data.email === formData.email) {
+        sessionStorage.setItem("isLoggedIn", "true");
+        navigate("/");
+      } else {
+        setErrorMsg(data.message || "Invalid email or password.");
       }
-      catch(error){
-        console.log(error);
-
-      }
-
-    };
-
+    } catch (error) {
+      console.error("Login error:", error);
+      setErrorMsg("Unable to connect to the server. Please try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <>
-      <a class="skip-link" href="#main">Skip to content</a>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
 
-      <header class="header">
-        <div class="container">
-          <nav class="nav" aria-label="Primary">
-            <a class="brand" href="products.html">
-              <span class="brand-badge" aria-hidden="true"></span>
+      <header className="header">
+        <div className="container">
+          <nav className="nav" aria-label="Primary">
+            <Link className="brand" to="/products">
+              <span className="brand-badge" aria-hidden="true"></span>
               <span>Shop UI</span>
-            </a>
-            <div class="nav-actions">
-              <a class="icon-btn" href="products.html">Products</a>
-              <a class="btn btn-primary" href="register.html">Create account</a>
+            </Link>
+            <div className="nav-actions">
+              <Link className="icon-btn" to="/products">
+                Products
+              </Link>
+              <Link className="btn btn-primary" to="/reg">
+                Create account
+              </Link>
             </div>
           </nav>
         </div>
       </header>
 
       <main id="main">
-        <div class="container auth-wrap">
-          <section class="card auth" aria-label="Login form">
+        <div className="container auth-wrap">
+          <section className="card auth" aria-label="Login form">
             <h1>Welcome back</h1>
             <p>Login to track orders, save cart, and checkout faster.</p>
 
-            <form class="form" action="products.html" method="get" onSubmit={handleFormSubmit}>
-              <div class="form-row">
-                <label for="email">Email</label>
-                <input id="email" name="userid" type="email" placeholder="you@example.com" required onChange={handleInputChange} />
+            {errorMsg && (
+              <div className="error-message" role="alert">
+                {errorMsg}
+              </div>
+            )}
+
+            <form className="form" onSubmit={handleFormSubmit}>
+              <div className="form-row">
+                <label htmlFor="email">Email</label>
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  required
+                />
               </div>
 
-              <div class="form-row">
-                <label for="password">Password</label>
-                <input id="password" name="password" type="password" placeholder="••••••••" required onChange={handleInputChange} />
-                <div class="helper">Must be at least 8 characters.</div>
+              <div className="form-row">
+                <label htmlFor="password">Password</label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  placeholder="••••••••"
+                  //minLength={8}
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  required
+                />
+                <div className="helper">Must be at least 8 characters.</div>
               </div>
 
-              <div class="checkbox">
+              <div className="checkbox">
                 <input id="remember" type="checkbox" />
-                <label for="remember">Remember me on this device</label>
+                <label htmlFor="remember">Remember me on this device</label>
               </div>
 
-              <button class="btn btn-primary" type="submit">Login</button>
+              <button
+                className="btn btn-primary"
+                type="submit"
+                disabled={isLoading}
+              >
+                {isLoading ? "Logging in..." : "Login"}
+              </button>
 
-              <div class="auth-footer">
-                <a class="btn-link" href="#">Forgot password?</a>
-                <span>New here?  <Link className="btn-link" to='/reg'>Registration</Link></span>
+              <div className="auth-footer">
+                <Link className="btn-link" to="/forgot-password">
+                  Forgot password?
+                </Link>
+                <span>
+                  New here?{" "}
+                  <Link className="btn-link" to="/reg">
+                    Registration
+                  </Link>
+                </span>
               </div>
             </form>
           </section>
 
-          <footer class="footer">
-            <div class="row container">
+          <footer className="footer">
+            <div className="row container">
               <span>© 2026 Shop UI. All rights reserved.</span>
               <span>Privacy • Terms • Support</span>
             </div>
@@ -122,7 +156,7 @@ function Login() {
         </div>
       </main>
     </>
-  )
+  );
 }
 
 export default Login;
