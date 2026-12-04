@@ -36,3 +36,283 @@
     transform: rotate(360deg);
   }
 }
+
+
+/* Product filter container */
+.product-filters {
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+    margin: 20px 0 24px;
+    flex-wrap: wrap;
+}
+
+/* Individual filter group */
+.product-filters > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Filter labels */
+.product-filters label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #cbd5e1;
+}
+
+/* Dropdowns */
+.product-filters select {
+    min-width: 190px;
+    height: 46px;
+    padding: 0 36px 0 14px;
+    border: 1px solid #374151;
+    border-radius: 12px;
+    background-color: #1e293b;
+    color: #f1f5f9;
+    font-size: 15px;
+    cursor: pointer;
+    outline: none;
+}
+
+/* Dropdown focus */
+.product-filters select:focus {
+    border-color: #3b82f6;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+    .product-filters {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .product-filters > div,
+    .product-filters select {
+        width: 100%;
+    }
+}
+
+
+/* ==========================
+   MODERN HERO SECTION
+========================== */
+
+.hero-modern {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    align-items: center;
+    gap: 40px;
+
+    padding: 42px 44px;
+    margin: 26px 0 20px;
+
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 20px;
+
+    background:
+        radial-gradient(
+            circle at 85% 20%,
+            rgba(59, 130, 246, 0.18),
+            transparent 35%
+        ),
+        linear-gradient(
+            120deg,
+            #182337,
+            #172638 65%,
+            #193344
+        );
+
+    overflow: hidden;
+}
+
+.hero-content {
+    max-width: 650px;
+}
+
+.hero-eyebrow {
+    display: inline-block;
+    margin-bottom: 14px;
+
+    color: #60a5fa;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.hero-modern h1 {
+    margin: 0 0 14px;
+
+    color: #f8fafc;
+    font-size: clamp(30px, 4vw, 44px);
+    line-height: 1.15;
+    font-weight: 750;
+}
+
+.hero-modern p {
+    max-width: 550px;
+    margin: 0;
+
+    color: #b9c7d9;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+.hero-highlights {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin: 22px 0;
+}
+
+.hero-highlights span {
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.hero-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 22px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 650;
+}
+
+.hero-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.hero-stat {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    padding: 15px;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+
+    background: rgba(255, 255, 255, 0.045);
+}
+
+.hero-stat-icon {
+    display: grid;
+    place-items: center;
+
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+
+    border-radius: 10px;
+    background: rgba(59, 130, 246, 0.15);
+    font-size: 20px;
+}
+
+.hero-stat div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.hero-stat strong {
+    color: #f1f5f9;
+    font-size: 14px;
+}
+
+.hero-stat small {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+/* ==========================
+   BENEFITS STRIP
+========================== */
+
+.benefits-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+
+    padding: 18px 22px;
+    margin-bottom: 36px;
+
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+
+    background: rgba(30, 41, 59, 0.55);
+}
+
+.benefit-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.benefit-item > span {
+    font-size: 23px;
+}
+
+.benefit-item div {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.benefit-item strong {
+    color: #e2e8f0;
+    font-size: 13px;
+}
+
+.benefit-item small {
+    color: #94a3b8;
+    font-size: 11px;
+}
+
+/* ==========================
+   RESPONSIVE DESIGN
+========================== */
+
+@media (max-width: 768px) {
+
+    .hero-modern {
+        grid-template-columns: 1fr;
+        gap: 28px;
+        padding: 28px 22px;
+    }
+
+    .hero-side {
+        display: grid;
+        grid-template-columns: 1fr;
+    }
+
+    .benefits-strip {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .benefit-item {
+        justify-content: flex-start;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    .hero-modern {
+        padding: 24px 18px;
+    }
+
+    .hero-modern h1 {
+        font-size: 29px;
+    }
+
+    .hero-highlights {
+        gap: 10px;
+    }
+
+}

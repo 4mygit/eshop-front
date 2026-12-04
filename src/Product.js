@@ -1,93 +1,214 @@
-import React, { useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
 
-import logout from './Auth'
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 
 const PRODUCTS = [
   {
     id: 1,
     name: "Wireless Headphones",
-    price: "₹2,499",
+    price: 2499,
+    category: "Electronics",
     badge: "Best Seller",
     image: "/assets/img/product-1.jpg",
     alt: "Wireless headphones on a desk",
-    rating: "4.6",
+    rating: 4.6,
     perks: ["Free delivery", "2-year warranty"],
+    stock: 20,
   },
   {
     id: 2,
     name: "Smart Watch",
-    price: "₹3,199",
+    price: 3199,
+    category: "Electronics",
     badge: "New",
     image: "/assets/img/product-2.jpg",
     alt: "Smart watch close-up",
-    rating: "4.3",
+    rating: 4.3,
     perks: ["Fast shipping", "AMOLED"],
+    stock: 15,
   },
   {
     id: 3,
     name: "Everyday Backpack",
-    price: "₹1,699",
+    price: 1699,
+    category: "Accessories",
     badge: "-20%",
     image: "/assets/img/product-3.jpg",
     alt: "Minimal backpack on chair",
-    rating: "4.7",
+    rating: 4.7,
     perks: ["Water resistant", "20L"],
+    stock: 10,
   },
   {
     id: 4,
     name: "Noise Cancelling Earbuds",
-    price: "₹1,999",
+    price: 1999,
+    category: "Electronics",
     badge: "Trending",
     image: "/assets/img/product-1.jpg",
-    alt: "Wireless headphones on a desk",
-    rating: "4.4",
+    alt: "Wireless earbuds",
+    rating: 4.4,
     perks: ["Compact case", "Bluetooth 5.3"],
+    stock: 12,
   },
   {
     id: 5,
     name: "Fitness Band Pro",
-    price: "₹1,299",
+    price: 1299,
+    category: "Electronics",
     badge: "Limited",
     image: "/assets/img/product-2.jpg",
-    alt: "Smart watch close-up",
-    rating: "4.2",
+    alt: "Fitness band",
+    rating: 4.2,
     perks: ["7-day battery", "Sleep tracking"],
+    stock: 8,
   },
   {
     id: 6,
     name: 'Laptop Sleeve 15"',
-    price: "₹899",
-    badge: "Editor’s pick",
+    price: 899,
+    category: "Accessories",
+    badge: "Editor's pick",
     image: "/assets/img/product-3.jpg",
-    alt: "Minimal backpack on chair",
-    rating: "4.8",
+    alt: "Laptop sleeve",
+    rating: 4.8,
     perks: ["Soft lining", "Shock proof"],
+    stock: 25,
   },
 ];
 
+// Safely read cart data from localStorage
+const getSavedCart = () => {
+  try {
+    const savedCart = JSON.parse(
+      localStorage.getItem("shoppingCart")
+    );
+
+    return Array.isArray(savedCart) ? savedCart : [];
+  } catch (error) {
+    return [];
+  }
+};
+
 function Product() {
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState("");
-  const [cartCount, setCartCount] = useState(2);
 
-  // Protect the route
+  // Search and filtering
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [sortOption, setSortOption] = useState("default");
+
+  // Cart state
+  const [cartItems, setCartItems] = useState(getSavedCart);
+
+  // Wishlist state
+  const [wishlist, setWishlist] = useState([]);
+
+  // Persist cart whenever it changes
+  useEffect(() => {
+    localStorage.setItem(
+      "shoppingCart",
+      JSON.stringify(cartItems)
+    );
+  }, [cartItems]);
+
+  // Logout
+  const handleLogout = () => {
+    sessionStorage.removeItem("isLoggedIn");
+    navigate("/login", { replace: true });
+  };
+
+  // Add product to cart
+  const handleAddToCart = (product) => {
+    setCartItems((previousCart) => {
+      const existingProduct = previousCart.find(
+        (item) => item.id === product.id
+      );
+
+      if (existingProduct) {
+        return previousCart.map((item) =>
+          item.id === product.id
+            ? {
+                ...item,
+                quantity: Math.min(
+                  item.quantity + 1,
+                  product.stock
+                ),
+              }
+            : item
+        );
+      }
+
+      return [
+        ...previousCart,
+        {
+          ...product,
+          quantity: 1,
+        },
+      ];
+    });
+  };
+
+  // Add or remove product from wishlist
+  const handleWishlist = (productId) => {
+    setWishlist((previousWishlist) => {
+      if (previousWishlist.includes(productId)) {
+        return previousWishlist.filter(
+          (id) => id !== productId
+        );
+      }
+
+      return [...previousWishlist, productId];
+    });
+  };
+
+  // Filter and sort products
+  const filteredProducts = useMemo(() => {
+    let result = PRODUCTS.filter((product) => {
+      const matchesSearch = product.name
+        .toLowerCase()
+        .includes(searchQuery.trim().toLowerCase());
+
+      const matchesCategory =
+        selectedCategory === "All" ||
+        product.category === selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    });
+
+    if (sortOption === "price-low") {
+      result.sort((a, b) => a.price - b.price);
+    } else if (sortOption === "price-high") {
+      result.sort((a, b) => b.price - a.price);
+    } else if (sortOption === "rating") {
+      result.sort((a, b) => b.rating - a.rating);
+    }
+
+    return result;
+  }, [searchQuery, selectedCategory, sortOption]);
+
+  // Calculate cart summary
+  const cartCount = cartItems.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  const cartTotal = cartItems.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(price);
+
+  // Check login status
   if (sessionStorage.getItem("isLoggedIn") !== "true") {
     return <Navigate to="/login" replace />;
   }
-
-  const handleLogout = () => {
-    sessionStorage.removeItem("isLoggedIn");
-    navigate("/login");
-  };
-
-  const handleAddToCart = () => {
-    setCartCount((prev) => prev + 1);
-  };
-
-  const filteredProducts = PRODUCTS.filter((product) =>
-    product.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
 
   return (
     <>
@@ -95,41 +216,68 @@ function Product() {
         Skip to content
       </a>
 
+      {/* Header */}
       <header className="header">
         <div className="container">
           <nav className="nav" aria-label="Primary">
+
             <Link className="brand" to="/products">
               <span className="brand-badge" aria-hidden="true"></span>
               <span>Shop UI</span>
             </Link>
 
-            <div className="search" role="search" aria-label="Site search">
+            {/* Search */}
+            <div className="search" role="search">
               <input
                 type="text"
-                placeholder="Search products, brands…"
+                placeholder="Search products..."
                 aria-label="Search products"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) =>
+                  setSearchQuery(e.target.value)
+                }
               />
-              <span className="hint" aria-hidden="true">
-                Ctrl K
-              </span>
+
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="clear-search"
+                  onClick={() => setSearchQuery("")}
+                >
+                  Clear
+                </button>
+              )}
             </div>
 
+            {/* Navigation actions */}
             <div className="nav-actions">
-              <Link className="icon-btn" to="/cart" aria-label="Go to cart">
-                🛒{" "}
-                <span className="badge" aria-label="Items in cart">
+
+              <Link
+                className="icon-btn"
+                to="/wishlist"
+              >
+                ❤️ Wishlist ({wishlist.length})
+              </Link>
+
+              <Link
+                className="icon-btn"
+                to="/cart"
+                aria-label={`Shopping cart with ${cartCount} items`}
+              >
+                🛒 Cart
+                <span className="badge">
                   {cartCount}
                 </span>
               </Link>
+
               <button
                 className="icon-btn"
                 type="button"
-                onClick={logout}
+                onClick={handleLogout}
               >
                 Logout
               </button>
+
             </div>
           </nav>
         </div>
@@ -137,73 +285,294 @@ function Product() {
 
       <main id="main">
         <div className="container">
-          <section className="hero" aria-label="Intro">
+
+          {/* Hero section */}
+       
+{/* Hero section */}
+<section className="hero hero-modern">
+
+    <div className="hero-content">
+
+        <span className="hero-eyebrow">
+            YOUR EVERYDAY SHOPPING DESTINATION
+        </span>
+
+        <h1>
+            Find products you'll love.
+        </h1>
+
+        <p>
+            Explore quality electronics and everyday
+            essentials at great prices.
+        </p>
+
+        <div className="hero-highlights">
+            <span>✓ Quality products</span>
+            <span>✓ Great prices</span>
+            <span>✓ Easy shopping</span>
+        </div>
+
+        <a
+            className="btn btn-primary hero-cta"
+            href="#catalog"
+        >
+            Explore collection →
+        </a>
+
+    </div>
+
+    <div className="hero-side">
+
+        <div className="hero-stat">
+            <span className="hero-stat-icon">🛍️</span>
             <div>
-              <h1>Discover premium essentials</h1>
-              <p>
-                Modern, responsive UI template for a shopping cart
-                project—products, details, cart, checkout, auth pages.
-              </p>
+                <strong>Quality collection</strong>
+                <small>Products for everyday needs</small>
             </div>
-            <div
-              style={{ display: "grid", gap: "10px", justifyItems: "start" }}
-            >
-              <a className="btn btn-primary" href="#catalog">
-                Browse catalog
-              </a>
-              <Link className="btn" to="/cart">
-                View cart
-              </Link>
+        </div>
+
+        <div className="hero-stat">
+            <span className="hero-stat-icon">🚚</span>
+            <div>
+                <strong>Easy delivery</strong>
+                <small>Convenient shopping experience</small>
             </div>
-          </section>
+        </div>
 
-          <div className="section-title">
-            <h2 id="catalog">Popular Products</h2>
-            <span className="small-muted">
-              Showing {filteredProducts.length} items
-            </span>
-          </div>
+        <div className="hero-stat">
+            <span className="hero-stat-icon">🔒</span>
+            <div>
+                <strong>Secure shopping</strong>
+                <small>Shop with confidence</small>
+            </div>
+        </div>
 
-          <section className="grid grid-3" aria-label="Product listing">
-            {filteredProducts.map((product) => (
-              <article className="card product-card" key={product.id}>
-                <Link
-                  className="product-media"
-                  to={`/products/${product.id}`}
-                  aria-label={`Open details for ${product.name}`}
+    </div>
+
+</section>
+
+{/* Shopping benefits */}
+<section className="benefits-strip">
+
+    <div className="benefit-item">
+        <span>🚚</span>
+        <div>
+            <strong>Free Delivery</strong>
+            <small>On eligible orders</small>
+        </div>
+    </div>
+
+    <div className="benefit-item">
+        <span>↩️</span>
+        <div>
+            <strong>Easy Returns</strong>
+            <small>Simple return process</small>
+        </div>
+    </div>
+
+    <div className="benefit-item">
+        <span>🔒</span>
+        <div>
+            <strong>Secure Checkout</strong>
+            <small>Protected transactions</small>
+        </div>
+    </div>
+
+</section>
+
+
+          {/* Product catalog */}
+          <section id="catalog">
+
+            <div className="section-title">
+              <h2>Popular Products</h2>
+
+              <span className="small-muted">
+                Showing {filteredProducts.length} products
+              </span>
+            </div>
+
+            {/* Filters */}
+            <div className="product-filters">
+
+              <div>
+                <label htmlFor="category">
+                  Category
+                </label>
+
+                <select
+                  id="category"
+                  value={selectedCategory}
+                  onChange={(e) =>
+                    setSelectedCategory(e.target.value)
+                  }
                 >
-                  <span className="pill">{product.badge}</span>
-                  <img src={product.image} alt={product.alt} />
-                </Link>
-                <div className="product-body">
-                  <div className="product-title">
-                    <h3>{product.name}</h3>
-                    <span className="price">{product.price}</span>
-                  </div>
-                  <div className="meta">
-                    <span className="rating">⭐ {product.rating}</span>
-                    {product.perks.map((perk, index) => (
-                      <React.Fragment key={index}>
-                        <span className="dot"></span>
-                        <span>{perk}</span>
-                      </React.Fragment>
-                    ))}
-                  </div>
-                  <div className="product-actions">
-                    <Link className="btn" to={`/products/${product.id}`}>
-                      View
-                    </Link>
-                    <button
-                      className="btn btn-primary"
-                      type="button"
-                      onClick={handleAddToCart}
+                  <option value="All">All Categories</option>
+                  <option value="Electronics">Electronics</option>
+                  <option value="Accessories">Accessories</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="sort">
+                  Sort by
+                </label>
+
+                <select
+                  id="sort"
+                  value={sortOption}
+                  onChange={(e) =>
+                    setSortOption(e.target.value)
+                  }
+                >
+                  <option value="default">Default</option>
+                  <option value="price-low">
+                    Price: Low to High
+                  </option>
+                  <option value="price-high">
+                    Price: High to Low
+                  </option>
+                  <option value="rating">
+                    Highest Rated
+                  </option>
+                </select>
+              </div>
+
+            </div>
+
+            {/* Product listing */}
+            {filteredProducts.length > 0 ? (
+              <section
+                className="grid grid-3"
+                aria-label="Product listing"
+              >
+                {filteredProducts.map((product) => {
+
+                  const isWishlisted = wishlist.includes(
+                    product.id
+                  );
+
+                  const cartProduct = cartItems.find(
+                    (item) => item.id === product.id
+                  );
+
+                  const quantityInCart =
+                    cartProduct?.quantity || 0;
+
+                  return (
+                    <article
+                      className="card product-card"
+                      key={product.id}
                     >
-                      Add to cart
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
+
+                      <Link
+                        className="product-media"
+                        to={`/products/${product.id}`}
+                        aria-label={`View ${product.name}`}
+                      >
+                        <span className="pill">
+                          {product.badge}
+                        </span>
+
+                        <img
+                          src={product.image}
+                          alt={product.alt}
+                        />
+                      </Link>
+
+                      <div className="product-body">
+
+                        <div className="product-title">
+                          <h3>{product.name}</h3>
+
+                          <span className="price">
+                            {formatPrice(product.price)}
+                          </span>
+                        </div>
+
+                        <div className="meta">
+                          <span className="rating">
+                            ⭐ {product.rating}
+                          </span>
+
+                          {product.perks.map((perk) => (
+                            <React.Fragment key={perk}>
+                              <span className="dot"></span>
+                              <span>{perk}</span>
+                            </React.Fragment>
+                          ))}
+                        </div>
+
+                        <p className="stock-info">
+                          {product.stock > 0
+                            ? `${product.stock} available`
+                            : "Out of stock"}
+                        </p>
+
+                        <div className="product-actions">
+
+                          <Link
+                            className="btn"
+                            to={`/products/${product.id}`}
+                          >
+                            View details
+                          </Link>
+
+                          <button
+                            className="btn btn-primary"
+                            type="button"
+                            disabled={
+                              quantityInCart >= product.stock
+                            }
+                            onClick={() =>
+                              handleAddToCart(product)
+                            }
+                          >
+                            {quantityInCart > 0
+                              ? `Add more (${quantityInCart})`
+                              : "Add to cart"}
+                          </button>
+
+                        </div>
+
+                        <button
+                          className="wishlist-btn"
+                          type="button"
+                          onClick={() =>
+                            handleWishlist(product.id)
+                          }
+                        >
+                          {isWishlisted
+                            ? "❤️ Remove from wishlist"
+                            : "♡ Add to wishlist"}
+                        </button>
+
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            ) : (
+              <div className="empty-state">
+                <h3>No products found</h3>
+                <p>
+                  Try another search term or category.
+                </p>
+
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("All");
+                    setSortOption("default");
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
+
           </section>
         </div>
       </main>
