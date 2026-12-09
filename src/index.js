@@ -19,11 +19,20 @@ const router = createBrowserRouter([
   },
     {
     path:'/',
-    element:<Login/>
+    element:<Product/> 
   },
   {
     path:'/reg',
     element:<Registration/>
+  },
+    {
+    path:'/cart',
+    element:<Cart/>
+  }
+,
+    {
+    path:'/productdetail',
+    element:<Productdetails/>
   }
 
 ])

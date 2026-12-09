@@ -1,264 +1,568 @@
-function Product(){
-    
-    return(
-<>
-  <a className="skip-link" href="#main">Skip to content</a>
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  Link,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
+import axios from "axios";
 
-  <header className="header">
-    <div className="container">
-      <nav className="nav" aria-label="Primary">
-        <a className="brand" href="products.html">
-          <span className="brand-badge" aria-hidden="true"></span>
-          <span>Shop UI</span>
-        </a>
+// Safely read cart data from localStorage
+const getSavedCart = () => {
+  try {
+    const savedCart = JSON.parse(
+      localStorage.getItem("shoppingCart")
+    );
 
-        <div className="search" role="search" aria-label="Site search">
-          <input type="text" placeholder="Search products, brands…" aria-label="Search products" />
-          <span className="hint" aria-hidden="true">Ctrl K</span>
+    return Array.isArray(savedCart) ? savedCart : [];
+  } catch (error) {
+    return [];
+  }
+};
+
+function Product() {
+  const navigate = useNavigate();
+
+  const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Search and filtering
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] =
+    useState("All");
+  const [sortOption, setSortOption] = useState("default");
+
+  // Cart state
+  const [cartItems, setCartItems] = useState(getSavedCart);
+
+  // Wishlist state
+  const [wishlist, setWishlist] = useState([]);
+
+  // Persist cart whenever it changes
+  useEffect(() => {
+    localStorage.setItem(
+      "shoppingCart",
+      JSON.stringify(cartItems)
+    );
+  }, [cartItems]);
+
+  // Logout
+  const handleLogout = () => {
+    sessionStorage.removeItem("isLoggedIn");
+    navigate("/login", { replace: true });
+  };
+
+  // Add product to cart
+  const handleAddToCart = (product) => {
+    setCartItems((previousCart) => {
+      const existingProduct = previousCart.find(
+        (item) => item.id === product.id
+      );
+
+      if (existingProduct) {
+        return previousCart.map((item) =>
+          item.id === product.id
+            ? {
+                ...item,
+                quantity: Math.min(
+                  item.quantity + 1,
+                  product.stock
+                ),
+              }
+            : item
+        );
+      }
+
+      return [
+        ...previousCart,
+        {
+          ...product,
+          quantity: 1,
+        },
+      ];
+    });
+  };
+
+  // Add or remove product from wishlist
+  const handleWishlist = (productId) => {
+    setWishlist((previousWishlist) => {
+      if (previousWishlist.includes(productId)) {
+        return previousWishlist.filter(
+          (id) => id !== productId
+        );
+      }
+
+      return [...previousWishlist, productId];
+    });
+  };
+
+  // Load products from REST API
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadProducts = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const response = await axios.get(
+          "http://localhost:8080/api/vi/products",
+          {
+            signal: controller.signal,
+          }
+        );
+
+        const data = response.data;
+
+        setProducts(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (
+          error.name !== "CanceledError" &&
+          error.code !== "ERR_CANCELED"
+        ) {
+          setError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadProducts();
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
+  // Filter and sort products
+  const filteredProducts = useMemo(() => {
+    const normalizedSearch = searchQuery
+      .trim()
+      .toLowerCase();
+
+    const result = products.filter((product) => {
+      const productName =
+        typeof product?.name === "string"
+          ? product.name
+          : "";
+
+      const matchesSearch = productName
+        .toLowerCase()
+        .includes(normalizedSearch);
+
+      const matchesCategory =
+        selectedCategory === "All" ||
+        product.category === selectedCategory;
+
+      return matchesSearch && matchesCategory;
+    });
+
+    if (sortOption === "price-low") {
+      result.sort((a, b) => a.price - b.price);
+    } else if (sortOption === "price-high") {
+      result.sort((a, b) => b.price - a.price);
+    } else if (sortOption === "rating") {
+      result.sort((a, b) => b.rating - a.rating);
+    }
+
+    return result;
+  }, [
+    products,
+    searchQuery,
+    selectedCategory,
+    sortOption,
+  ]);
+
+  // Calculate cart summary
+  const cartCount = cartItems.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
+
+  const formatPrice = (price) =>
+    new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
+      maximumFractionDigits: 0,
+    }).format(price);
+
+  // Check login status
+  if (sessionStorage.getItem("isLoggedIn") !== "true") {
+    return <Navigate to="/login" replace />;
+  }
+
+  return (
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+
+      {/* Header */}
+      <header className="header">
+        <div className="container">
+          <nav className="nav" aria-label="Primary">
+            <Link className="brand" to="/products">
+              <span
+                className="brand-badge"
+                aria-hidden="true"
+              ></span>
+              <span>Shop UI</span>
+            </Link>
+
+            {/* Search */}
+            <div className="search" role="search">
+              <input
+                type="text"
+                placeholder="Search products..."
+                aria-label="Search products"
+                value={searchQuery}
+                onChange={(e) =>
+                  setSearchQuery(e.target.value)
+                }
+              />
+
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="clear-search"
+                  onClick={() => setSearchQuery("")}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {/* Navigation actions */}
+            <div className="nav-actions">
+              <Link className="icon-btn" to="/wishlist">
+                ❤️ Wishlist ({wishlist.length})
+              </Link>
+
+              <Link
+                className="icon-btn"
+                to="/cart"
+                aria-label={`Shopping cart with ${cartCount} items`}
+              >
+                🛒 Cart
+                <span className="badge">{cartCount}</span>
+              </Link>
+
+              <button
+                className="icon-btn"
+                type="button"
+                onClick={handleLogout}
+              >
+                Logout
+              </button>
+            </div>
+          </nav>
         </div>
+      </header>
 
-        <div className="nav-actions">
-          <a className="icon-btn" href="cart.html" aria-label="Go to cart">
-            🛒 <span className="badge" aria-label="Items in cart">2</span>
-          </a>
-          <a className="icon-btn" href="login.html">Login</a>
-          <a className="btn btn-primary" href="register.html">Create account</a>
+      <main id="main">
+        <div className="container">
+          {/* Hero section */}
+          <section className="hero hero-modern">
+            <div className="hero-content">
+              <span className="hero-eyebrow">
+                YOUR EVERYDAY SHOPPING DESTINATION
+              </span>
+
+              <h1>Find products you'll love.</h1>
+
+              <p>
+                Explore quality electronics and everyday
+                essentials at great prices.
+              </p>
+
+              <div className="hero-highlights">
+                <span>✓ Quality products</span>
+                <span>✓ Great prices</span>
+                <span>✓ Easy shopping</span>
+              </div>
+
+              <a
+                className="btn btn-primary hero-cta"
+                href="#catalog"
+              >
+                Explore collection →
+              </a>
+            </div>
+
+            <div className="hero-side">
+              <div className="hero-stat">
+                <span className="hero-stat-icon">🛍️</span>
+
+                <div>
+                  <strong>Quality collection</strong>
+                  <small>
+                    Products for everyday needs
+                  </small>
+                </div>
+              </div>
+
+              <div className="hero-stat">
+                <span className="hero-stat-icon">🚚</span>
+
+                <div>
+                  <strong>Easy delivery</strong>
+                  <small>
+                    Convenient shopping experience
+                  </small>
+                </div>
+              </div>
+
+              <div className="hero-stat">
+                <span className="hero-stat-icon">🔒</span>
+
+                <div>
+                  <strong>Secure shopping</strong>
+                  <small>Shop with confidence</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Shopping benefits */}
+          <section className="benefits-strip">
+            <div className="benefit-item">
+              <span>🚚</span>
+
+              <div>
+                <strong>Free Delivery</strong>
+                <small>On eligible orders</small>
+              </div>
+            </div>
+
+            <div className="benefit-item">
+              <span>↩️</span>
+
+              <div>
+                <strong>Easy Returns</strong>
+                <small>Simple return process</small>
+              </div>
+            </div>
+
+            <div className="benefit-item">
+              <span>🔒</span>
+
+              <div>
+                <strong>Secure Checkout</strong>
+                <small>Protected transactions</small>
+              </div>
+            </div>
+          </section>
+
+          {/* Product catalog */}
+          <section id="catalog">
+            <div className="section-title">
+              <h2>Popular Products</h2>
+
+              <span className="small-muted">
+                Showing {filteredProducts.length} products
+              </span>
+            </div>
+
+            {/* Filters */}
+            <div className="product-filters">
+              <div>
+                <label htmlFor="category">
+                  Category
+                </label>
+
+                <select
+                  id="category"
+                  value={selectedCategory}
+                  onChange={(e) =>
+                    setSelectedCategory(e.target.value)
+                  }
+                >
+                  <option value="All">
+                    All Categories
+                  </option>
+                  <option value="Electronics">
+                    Electronics
+                  </option>
+                  <option value="Accessories">
+                    Accessories
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="sort">Sort by</label>
+
+                <select
+                  id="sort"
+                  value={sortOption}
+                  onChange={(e) =>
+                    setSortOption(e.target.value)
+                  }
+                >
+                  <option value="default">Default</option>
+                  <option value="price-low">
+                    Price: Low to High
+                  </option>
+                  <option value="price-high">
+                    Price: High to Low
+                  </option>
+                  <option value="rating">
+                    Highest Rated
+                  </option>
+                </select>
+              </div>
+            </div>
+
+            {/* Product listing */}
+            {isLoading ? (
+              <div className="empty-state">
+                <p>Loading products...</p>
+              </div>
+            ) : error ? (
+              <div className="empty-state">
+                <h3>Unable to load products</h3>
+                <p>{error}</p>
+              </div>
+            ) : filteredProducts.length > 0 ? (
+              <section
+                className="grid grid-3"
+                aria-label="Product listing"
+              >
+                {filteredProducts.map((product) => {
+                  const isWishlisted = wishlist.includes(
+                    product.id
+                  );
+
+                  const cartProduct = cartItems.find(
+                    (item) => item.id === product.id
+                  );
+
+                  const quantityInCart =
+                    cartProduct?.quantity || 0;
+
+                  return (
+                    <article
+                      className="card product-card"
+                      key={product.id}
+                    >
+                      <Link
+                        className="product-media"
+                        to={`/products/${product.id}`}
+                        aria-label={`View ${
+                          product.name || "product"
+                        }`}
+                      >
+                        <span className="pill">
+                          {product.badge}
+                        </span>
+
+                        <img
+                          src={product.image}
+                          alt={
+                            product.alt ||
+                            product.name ||
+                            "Product"
+                          }
+                        />
+                      </Link>
+
+                      <div className="product-body">
+                        <div className="product-title">
+                          <h3>{product.name}</h3>
+
+                          <span className="price">
+                            {formatPrice(product.price)}
+                          </span>
+                        </div>
+
+                        <div className="meta">
+                          <span className="rating">
+                            ⭐ {product.rating}
+                          </span>
+
+                          {Array.isArray(product.perks) &&
+                            product.perks.map((perk) => (
+                              <React.Fragment key={perk}>
+                                <span className="dot"></span>
+                                <span>{perk}</span>
+                              </React.Fragment>
+                            ))}
+                        </div>
+
+                        <p className="stock-info">
+                          {product.stock > 0
+                            ? `${product.stock} available`
+                            : "Out of stock"}
+                        </p>
+
+                        <div className="product-actions">
+                          <Link
+                            className="btn"
+                            to={`/products/${product.id}`}
+                          >
+                            View details
+                          </Link>
+
+                          <button
+                            className="btn btn-primary"
+                            type="button"
+                            disabled={
+                              quantityInCart >= product.stock
+                            }
+                            onClick={() =>
+                              handleAddToCart(product)
+                            }
+                          >
+                            {quantityInCart > 0
+                              ? `Add more (${quantityInCart})`
+                              : "Add to cart"}
+                          </button>
+                        </div>
+
+                        <button
+                          className="wishlist-btn"
+                          type="button"
+                          onClick={() =>
+                            handleWishlist(product.id)
+                          }
+                        >
+                          {isWishlisted
+                            ? "❤️ Remove from wishlist"
+                            : "♡ Add to wishlist"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </section>
+            ) : (
+              <div className="empty-state">
+                <h3>No products found</h3>
+
+                <p>
+                  Try another search term or category.
+                </p>
+
+                <button
+                  className="btn"
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSelectedCategory("All");
+                    setSortOption("default");
+                  }}
+                >
+                  Clear filters
+                </button>
+              </div>
+            )}
+          </section>
         </div>
-      </nav>
-    </div>
-  </header>
-
-  <main id="main">
-    <div className="container">
-      <section className="hero" aria-label="Intro">
-        <div>
-          <h1>Discover premium essentials</h1>
-          <p>Modern, responsive UI template for a shopping cart project—products, details, cart, checkout, auth pages.</p>
-        </div>
-        <div style={{  display: 'grid', gap: '10px', justifyItems: 'start'}}>
-          <a className="btn btn-primary" href="#catalog">Browse catalog</a>
-          <a className="btn" href="cart.html">View cart</a>
-        </div>
-      </section>
-
-      <div className="section-title">
-        <h2 id="catalog">Popular Products</h2>
-        <span className="small-muted">Showing 9 items</span>
-      </div>
-
-      <section className="grid grid-3" aria-label="Product listing">
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html" aria-label="Open product details">
-            <span className="pill">Best Seller</span>
-            <img src="assets/img/product-1.jpg" alt="Wireless headphones on a desk" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Wireless Headphones</h3>
-              <span className="price">₹2,499</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.6</span><span className="dot"></span>
-              <span>Free delivery</span><span className="dot"></span>
-              <span>2-year warranty</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-  
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html">
-            <span className="pill">New</span>
-            <img src="assets/img/product-2.jpg" alt="Smart watch close-up" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Smart Watch</h3>
-              <span className="price">₹3,199</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.3</span><span className="dot"></span>
-              <span>Fast shipping</span><span className="dot"></span>
-              <span>AMOLED</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-{/*card 3 */}
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html">
-            <span className="pill">-20%</span>
-            <img src="assets/img/product-3.jpg" alt="Minimal backpack on chair" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Everyday Backpack</h3>
-              <span className="price">₹1,699</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.7</span><span className="dot"></span>
-              <span>Water resistant</span><span className="dot"></span>
-              <span>20L</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-     
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html" aria-label="Open product details">
-            <span className="pill">Trending</span>
-            <img src="assets/img/product-1.jpg" alt="Wireless headphones on a desk" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Noise Cancelling Earbuds</h3>
-              <span className="price">₹1,999</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.4</span><span className="dot"></span>
-              <span>Compact case</span><span className="dot"></span>
-              <span>Bluetooth 5.3</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html">
-            <span className="pill">Limited</span>
-            <img src="assets/img/product-2.jpg" alt="Smart watch close-up" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Fitness Band Pro</h3>
-              <span className="price">₹1,299</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.2</span><span className="dot"></span>
-              <span>7-day battery</span><span className="dot"></span>
-              <span>Sleep tracking</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html">
-            <span className="pill">Editor’s pick</span>
-            <img src="assets/img/product-3.jpg" alt="Minimal backpack on chair" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Laptop Sleeve 15"</h3>
-              <span className="price">₹899</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.8</span><span className="dot"></span>
-              <span>Soft lining</span><span className="dot"></span>
-              <span>Shock proof</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html">
-            <span className="pill">Hot</span>
-            <img src="assets/img/product-1.jpg" alt="Wireless headphones on a desk" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Bluetooth Speaker</h3>
-              <span className="price">₹2,099</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.5</span><span className="dot"></span>
-              <span>Deep bass</span><span className="dot"></span>
-              <span>IPX7</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html">
-            <span className="pill">Value</span>
-            <img src="assets/img/product-2.jpg" alt="Smart watch close-up" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Charging Dock</h3>
-              <span className="price">₹649</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.1</span><span className="dot"></span>
-              <span>USB-C</span><span className="dot"></span>
-              <span>Fast charge</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-
-        <article className="card product-card">
-          <a className="product-media" href="product-details.html">
-            <span className="pill">Premium</span>
-            <img src="assets/img/product-3.jpg" alt="Minimal backpack on chair" />
-          </a>
-          <div className="product-body">
-            <div className="product-title">
-              <h3>Travel Duffel Bag</h3>
-              <span className="price">₹2,799</span>
-            </div>
-            <div className="meta">
-              <span className="rating">⭐ 4.6</span><span className="dot"></span>
-              <span>Carry-on</span><span className="dot"></span>
-              <span>Durable</span>
-            </div>
-            <div className="product-actions">
-              <a className="btn" href="product-details.html">View</a>
-              <button className="btn btn-primary" type="button">Add to cart</button>
-            </div>
-          </div>
-        </article>
-      </section>
-
-      <footer className="footer">
-        <div className="row container">
-          <span>© 2026 Shop UI. All rights reserved.</span>
-          <span>Privacy • Terms • Support</span>
-        </div>
-      </footer>
-    </div>
-  </main>
-  </>
-)
+      </main>
+    </>
+  );
 }
 
 export default Product;
