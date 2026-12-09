@@ -1,81 +1,10 @@
-
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-
-const PRODUCTS = [
-  {
-    id: 1,
-    name: "Wireless Headphones",
-    price: 2499,
-    category: "Electronics",
-    badge: "Best Seller",
-    image: "/assets/img/product-1.jpg",
-    alt: "Wireless headphones on a desk",
-    rating: 4.6,
-    perks: ["Free delivery", "2-year warranty"],
-    stock: 20,
-  },
-  {
-    id: 2,
-    name: "Smart Watch",
-    price: 3199,
-    category: "Electronics",
-    badge: "New",
-    image: "/assets/img/product-2.jpg",
-    alt: "Smart watch close-up",
-    rating: 4.3,
-    perks: ["Fast shipping", "AMOLED"],
-    stock: 15,
-  },
-  {
-    id: 3,
-    name: "Everyday Backpack",
-    price: 1699,
-    category: "Accessories",
-    badge: "-20%",
-    image: "/assets/img/product-3.jpg",
-    alt: "Minimal backpack on chair",
-    rating: 4.7,
-    perks: ["Water resistant", "20L"],
-    stock: 10,
-  },
-  {
-    id: 4,
-    name: "Noise Cancelling Earbuds",
-    price: 1999,
-    category: "Electronics",
-    badge: "Trending",
-    image: "/assets/img/product-1.jpg",
-    alt: "Wireless earbuds",
-    rating: 4.4,
-    perks: ["Compact case", "Bluetooth 5.3"],
-    stock: 12,
-  },
-  {
-    id: 5,
-    name: "Fitness Band Pro",
-    price: 1299,
-    category: "Electronics",
-    badge: "Limited",
-    image: "/assets/img/product-2.jpg",
-    alt: "Fitness band",
-    rating: 4.2,
-    perks: ["7-day battery", "Sleep tracking"],
-    stock: 8,
-  },
-  {
-    id: 6,
-    name: 'Laptop Sleeve 15"',
-    price: 899,
-    category: "Accessories",
-    badge: "Editor's pick",
-    image: "/assets/img/product-3.jpg",
-    alt: "Laptop sleeve",
-    rating: 4.8,
-    perks: ["Soft lining", "Shock proof"],
-    stock: 25,
-  },
-];
+import {
+  Link,
+  Navigate,
+  useNavigate,
+} from "react-router-dom";
+import axios from "axios";
 
 // Safely read cart data from localStorage
 const getSavedCart = () => {
@@ -93,9 +22,14 @@ const getSavedCart = () => {
 function Product() {
   const navigate = useNavigate();
 
+  const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
+
   // Search and filtering
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] =
+    useState("All");
   const [sortOption, setSortOption] = useState("default");
 
   // Cart state
@@ -162,12 +96,61 @@ function Product() {
     });
   };
 
+  // Load products from REST API
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadProducts = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const response = await axios.get(
+          "http://localhost:8080/api/vi/products",
+          {
+            signal: controller.signal,
+          }
+        );
+
+        const data = response.data;
+
+        setProducts(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (
+          error.name !== "CanceledError" &&
+          error.code !== "ERR_CANCELED"
+        ) {
+          setError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadProducts();
+
+    return () => {
+      controller.abort();
+    };
+  }, []);
+
   // Filter and sort products
   const filteredProducts = useMemo(() => {
-    let result = PRODUCTS.filter((product) => {
-      const matchesSearch = product.name
+    const normalizedSearch = searchQuery
+      .trim()
+      .toLowerCase();
+
+    const result = products.filter((product) => {
+      const productName =
+        typeof product?.name === "string"
+          ? product.name
+          : "";
+
+      const matchesSearch = productName
         .toLowerCase()
-        .includes(searchQuery.trim().toLowerCase());
+        .includes(normalizedSearch);
 
       const matchesCategory =
         selectedCategory === "All" ||
@@ -185,16 +168,16 @@ function Product() {
     }
 
     return result;
-  }, [searchQuery, selectedCategory, sortOption]);
+  }, [
+    products,
+    searchQuery,
+    selectedCategory,
+    sortOption,
+  ]);
 
   // Calculate cart summary
   const cartCount = cartItems.reduce(
     (total, item) => total + item.quantity,
-    0
-  );
-
-  const cartTotal = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
     0
   );
 
@@ -220,9 +203,11 @@ function Product() {
       <header className="header">
         <div className="container">
           <nav className="nav" aria-label="Primary">
-
             <Link className="brand" to="/products">
-              <span className="brand-badge" aria-hidden="true"></span>
+              <span
+                className="brand-badge"
+                aria-hidden="true"
+              ></span>
               <span>Shop UI</span>
             </Link>
 
@@ -251,11 +236,7 @@ function Product() {
 
             {/* Navigation actions */}
             <div className="nav-actions">
-
-              <Link
-                className="icon-btn"
-                to="/wishlist"
-              >
+              <Link className="icon-btn" to="/wishlist">
                 ❤️ Wishlist ({wishlist.length})
               </Link>
 
@@ -265,9 +246,7 @@ function Product() {
                 aria-label={`Shopping cart with ${cartCount} items`}
               >
                 🛒 Cart
-                <span className="badge">
-                  {cartCount}
-                </span>
+                <span className="badge">{cartCount}</span>
               </Link>
 
               <button
@@ -277,7 +256,6 @@ function Product() {
               >
                 Logout
               </button>
-
             </div>
           </nav>
         </div>
@@ -285,105 +263,100 @@ function Product() {
 
       <main id="main">
         <div className="container">
-
           {/* Hero section */}
-       
-{/* Hero section */}
-<section className="hero hero-modern">
+          <section className="hero hero-modern">
+            <div className="hero-content">
+              <span className="hero-eyebrow">
+                YOUR EVERYDAY SHOPPING DESTINATION
+              </span>
 
-    <div className="hero-content">
+              <h1>Find products you'll love.</h1>
 
-        <span className="hero-eyebrow">
-            YOUR EVERYDAY SHOPPING DESTINATION
-        </span>
+              <p>
+                Explore quality electronics and everyday
+                essentials at great prices.
+              </p>
 
-        <h1>
-            Find products you'll love.
-        </h1>
+              <div className="hero-highlights">
+                <span>✓ Quality products</span>
+                <span>✓ Great prices</span>
+                <span>✓ Easy shopping</span>
+              </div>
 
-        <p>
-            Explore quality electronics and everyday
-            essentials at great prices.
-        </p>
-
-        <div className="hero-highlights">
-            <span>✓ Quality products</span>
-            <span>✓ Great prices</span>
-            <span>✓ Easy shopping</span>
-        </div>
-
-        <a
-            className="btn btn-primary hero-cta"
-            href="#catalog"
-        >
-            Explore collection →
-        </a>
-
-    </div>
-
-    <div className="hero-side">
-
-        <div className="hero-stat">
-            <span className="hero-stat-icon">🛍️</span>
-            <div>
-                <strong>Quality collection</strong>
-                <small>Products for everyday needs</small>
+              <a
+                className="btn btn-primary hero-cta"
+                href="#catalog"
+              >
+                Explore collection →
+              </a>
             </div>
-        </div>
 
-        <div className="hero-stat">
-            <span className="hero-stat-icon">🚚</span>
-            <div>
-                <strong>Easy delivery</strong>
-                <small>Convenient shopping experience</small>
+            <div className="hero-side">
+              <div className="hero-stat">
+                <span className="hero-stat-icon">🛍️</span>
+
+                <div>
+                  <strong>Quality collection</strong>
+                  <small>
+                    Products for everyday needs
+                  </small>
+                </div>
+              </div>
+
+              <div className="hero-stat">
+                <span className="hero-stat-icon">🚚</span>
+
+                <div>
+                  <strong>Easy delivery</strong>
+                  <small>
+                    Convenient shopping experience
+                  </small>
+                </div>
+              </div>
+
+              <div className="hero-stat">
+                <span className="hero-stat-icon">🔒</span>
+
+                <div>
+                  <strong>Secure shopping</strong>
+                  <small>Shop with confidence</small>
+                </div>
+              </div>
             </div>
-        </div>
+          </section>
 
-        <div className="hero-stat">
-            <span className="hero-stat-icon">🔒</span>
-            <div>
-                <strong>Secure shopping</strong>
-                <small>Shop with confidence</small>
+          {/* Shopping benefits */}
+          <section className="benefits-strip">
+            <div className="benefit-item">
+              <span>🚚</span>
+
+              <div>
+                <strong>Free Delivery</strong>
+                <small>On eligible orders</small>
+              </div>
             </div>
-        </div>
 
-    </div>
+            <div className="benefit-item">
+              <span>↩️</span>
 
-</section>
+              <div>
+                <strong>Easy Returns</strong>
+                <small>Simple return process</small>
+              </div>
+            </div>
 
-{/* Shopping benefits */}
-<section className="benefits-strip">
+            <div className="benefit-item">
+              <span>🔒</span>
 
-    <div className="benefit-item">
-        <span>🚚</span>
-        <div>
-            <strong>Free Delivery</strong>
-            <small>On eligible orders</small>
-        </div>
-    </div>
-
-    <div className="benefit-item">
-        <span>↩️</span>
-        <div>
-            <strong>Easy Returns</strong>
-            <small>Simple return process</small>
-        </div>
-    </div>
-
-    <div className="benefit-item">
-        <span>🔒</span>
-        <div>
-            <strong>Secure Checkout</strong>
-            <small>Protected transactions</small>
-        </div>
-    </div>
-
-</section>
-
+              <div>
+                <strong>Secure Checkout</strong>
+                <small>Protected transactions</small>
+              </div>
+            </div>
+          </section>
 
           {/* Product catalog */}
           <section id="catalog">
-
             <div className="section-title">
               <h2>Popular Products</h2>
 
@@ -394,7 +367,6 @@ function Product() {
 
             {/* Filters */}
             <div className="product-filters">
-
               <div>
                 <label htmlFor="category">
                   Category
@@ -407,16 +379,20 @@ function Product() {
                     setSelectedCategory(e.target.value)
                   }
                 >
-                  <option value="All">All Categories</option>
-                  <option value="Electronics">Electronics</option>
-                  <option value="Accessories">Accessories</option>
+                  <option value="All">
+                    All Categories
+                  </option>
+                  <option value="Electronics">
+                    Electronics
+                  </option>
+                  <option value="Accessories">
+                    Accessories
+                  </option>
                 </select>
               </div>
 
               <div>
-                <label htmlFor="sort">
-                  Sort by
-                </label>
+                <label htmlFor="sort">Sort by</label>
 
                 <select
                   id="sort"
@@ -437,17 +413,24 @@ function Product() {
                   </option>
                 </select>
               </div>
-
             </div>
 
             {/* Product listing */}
-            {filteredProducts.length > 0 ? (
+            {isLoading ? (
+              <div className="empty-state">
+                <p>Loading products...</p>
+              </div>
+            ) : error ? (
+              <div className="empty-state">
+                <h3>Unable to load products</h3>
+                <p>{error}</p>
+              </div>
+            ) : filteredProducts.length > 0 ? (
               <section
                 className="grid grid-3"
                 aria-label="Product listing"
               >
                 {filteredProducts.map((product) => {
-
                   const isWishlisted = wishlist.includes(
                     product.id
                   );
@@ -464,11 +447,12 @@ function Product() {
                       className="card product-card"
                       key={product.id}
                     >
-
                       <Link
                         className="product-media"
                         to={`/products/${product.id}`}
-                        aria-label={`View ${product.name}`}
+                        aria-label={`View ${
+                          product.name || "product"
+                        }`}
                       >
                         <span className="pill">
                           {product.badge}
@@ -476,12 +460,15 @@ function Product() {
 
                         <img
                           src={product.image}
-                          alt={product.alt}
+                          alt={
+                            product.alt ||
+                            product.name ||
+                            "Product"
+                          }
                         />
                       </Link>
 
                       <div className="product-body">
-
                         <div className="product-title">
                           <h3>{product.name}</h3>
 
@@ -495,12 +482,13 @@ function Product() {
                             ⭐ {product.rating}
                           </span>
 
-                          {product.perks.map((perk) => (
-                            <React.Fragment key={perk}>
-                              <span className="dot"></span>
-                              <span>{perk}</span>
-                            </React.Fragment>
-                          ))}
+                          {Array.isArray(product.perks) &&
+                            product.perks.map((perk) => (
+                              <React.Fragment key={perk}>
+                                <span className="dot"></span>
+                                <span>{perk}</span>
+                              </React.Fragment>
+                            ))}
                         </div>
 
                         <p className="stock-info">
@@ -510,7 +498,6 @@ function Product() {
                         </p>
 
                         <div className="product-actions">
-
                           <Link
                             className="btn"
                             to={`/products/${product.id}`}
@@ -532,7 +519,6 @@ function Product() {
                               ? `Add more (${quantityInCart})`
                               : "Add to cart"}
                           </button>
-
                         </div>
 
                         <button
@@ -546,7 +532,6 @@ function Product() {
                             ? "❤️ Remove from wishlist"
                             : "♡ Add to wishlist"}
                         </button>
-
                       </div>
                     </article>
                   );
@@ -555,6 +540,7 @@ function Product() {
             ) : (
               <div className="empty-state">
                 <h3>No products found</h3>
+
                 <p>
                   Try another search term or category.
                 </p>
@@ -572,7 +558,6 @@ function Product() {
                 </button>
               </div>
             )}
-
           </section>
         </div>
       </main>
