@@ -22,6 +22,7 @@ function Login() {
 
     // Redirect to home (or /products) if already logged in
   if (sessionStorage.getItem("isLoggedIn") === "true") {
+  //if (true) {
     return <Navigate to="/" replace />;
   }
 

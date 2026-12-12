@@ -63,12 +63,12 @@ function Product() {
         return previousCart.map((item) =>
           item.id === product.id
             ? {
-                ...item,
-                quantity: Math.min(
-                  item.quantity + 1,
-                  product.stock
-                ),
-              }
+              ...item,
+              quantity: Math.min(
+                item.quantity + 1,
+                product.stock
+              ),
+            }
             : item
         );
       }
@@ -360,7 +360,7 @@ function Product() {
             <div className="section-title">
               <h2>Popular Products</h2>
 
-              <span className="small-muted">
+              <span className="small-muted" style={{ color: 'rgb(34, 197, 94)' }}>
                 Showing {filteredProducts.length} products
               </span>
             </div>
@@ -415,7 +415,11 @@ function Product() {
               </div>
             </div>
 
-            {/* Product listing */}
+            {/*/**********************filter ends here /***************/}
+            
+
+
+              {/* Product listing */ }
             {isLoading ? (
               <div className="empty-state">
                 <p>Loading products...</p>
@@ -450,16 +454,18 @@ function Product() {
                       <Link
                         className="product-media"
                         to={`/products/${product.id}`}
-                        aria-label={`View ${
-                          product.name || "product"
-                        }`}
+                        aria-label={`View ${product.name || "product"
+                          }`}
                       >
                         <span className="pill">
                           {product.badge}
                         </span>
 
+
+
+                        {/***************************************  the card starts herere or something like that */}
                         <img
-                          src={product.image}
+                          src={"/images/" + product.image}  
                           alt={
                             product.alt ||
                             product.name ||
@@ -470,7 +476,7 @@ function Product() {
 
                       <div className="product-body">
                         <div className="product-title">
-                          <h3>{product.name}</h3>
+                          <h3>{product.productname}</h3>
 
                           <span className="price">
                             {formatPrice(product.price)}
