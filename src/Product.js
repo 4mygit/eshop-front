@@ -25,6 +25,7 @@ function Product() {
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [category, setCategory] = useState([]);
 
   // Search and filtering
   const [searchQuery, setSearchQuery] = useState("");
@@ -105,14 +106,14 @@ function Product() {
         setIsLoading(true);
         setError("");
 
-        const response = await axios.get(
+        const res = await axios.get(
           "http://localhost:8080/api/vi/products",
           {
             signal: controller.signal,
           }
         );
 
-        const data = response.data;
+        const data = res.data;
 
         setProducts(Array.isArray(data) ? data : []);
       } catch (error) {
@@ -130,6 +131,45 @@ function Product() {
     };
 
     loadProducts();
+
+
+
+const loadCategory = async () => {
+      try {
+        setIsLoading(true);
+        setError("");
+
+        const response = await axios.get(
+          "http://localhost:8080/api/v1/category",
+          {
+            signal: controller.signal,
+          }
+        );
+
+        const data = response.data;
+
+        setCategory(Array.isArray(data) ? data : []);
+      } catch (error) {
+        if (
+          error.name !== "CanceledError" &&
+          error.code !== "ERR_CANCELED"
+        ) {
+          setError(error.message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    loadCategory();
+
+
+ 
+
+
+
 
     return () => {
       controller.abort();
@@ -379,6 +419,7 @@ function Product() {
                     setSelectedCategory(e.target.value)
                   }
                 >
+                  { }
                   <option value="All">
                     All Categories
                   </option>
@@ -416,10 +457,10 @@ function Product() {
             </div>
 
             {/*/**********************filter ends here /***************/}
-            
 
 
-              {/* Product listing */ }
+
+            {/* Product listing */}
             {isLoading ? (
               <div className="empty-state">
                 <p>Loading products...</p>
@@ -465,7 +506,7 @@ function Product() {
 
                         {/***************************************  the card starts herere or something like that */}
                         <img
-                          src={"/images/" + product.image}  
+                          src={"/images/" + product.image}
                           alt={
                             product.alt ||
                             product.name ||
